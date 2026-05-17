@@ -9,48 +9,45 @@ class BalloonTest {
     @Test
     void shouldStartWithZeroInflations() {
         Balloon balloon = new Balloon(5);
-
-        assertEquals(0, balloon.getCurrentInflations());
+        assertEquals(0, balloon.currentInflations());
     }
 
     @Test
-    void shouldIncreaseInflationCountWhenInflated() {
+    void shouldIncreaseInflationsWhenInflated() {
         Balloon balloon = new Balloon(5);
+        Balloon inflatedBalloon = balloon.inflate();
+        assertEquals(1, inflatedBalloon.currentInflations());
+    }
 
-        balloon.inflate();
-        balloon.inflate();
+    @Test
+    void shouldReturnNewBalloonWhenInflated() {
+        Balloon balloon = new Balloon(5);
+        Balloon inflatedBalloon = balloon.inflate();
+        assertNotSame(balloon, inflatedBalloon);
+    }
 
-        assertEquals(2, balloon.getCurrentInflations());
+    @Test
+    void shouldNotMutateOriginalBalloonWhenInflated() {
+        Balloon balloon = new Balloon(5);
+        balloon.inflate();
+        assertEquals(0, balloon.currentInflations());
     }
 
     @Test
     void shouldNotBurstBeforeLimit() {
-        Balloon balloon = new Balloon(3);
-
-        balloon.inflate();
-        balloon.inflate();
-
+        Balloon balloon = new Balloon(3).inflate().inflate();
         assertFalse(balloon.hasBurst());
     }
 
     @Test
     void shouldNotBurstAtExactLimit() {
-        Balloon balloon = new Balloon(2);
-
-        balloon.inflate();
-        balloon.inflate();
-
+        Balloon balloon = new Balloon(2).inflate().inflate();
         assertFalse(balloon.hasBurst());
     }
 
     @Test
     void shouldBurstWhenInflationsExceedLimit() {
-        Balloon balloon = new Balloon(2);
-
-        balloon.inflate();
-        balloon.inflate();
-        balloon.inflate();
-
+        Balloon balloon = new Balloon(2).inflate().inflate().inflate();
         assertTrue(balloon.hasBurst());
     }
 }

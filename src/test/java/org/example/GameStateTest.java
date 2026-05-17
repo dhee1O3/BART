@@ -2,102 +2,108 @@ package org.example;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class GameStateTest {
 
     @Test
     void shouldNotEndGameInitially() {
-        GameState gameState = new GameState(
-                new Balloon(1),
-                new Balloon(2)
-        );
-
+        GameState gameState = new GameState(List.of(new Balloon(1), new Balloon(2)));
         assertFalse(gameState.hasGameEnded());
     }
 
     @Test
-    void shouldIncreaseScoreWhenBankingBalloon() {
-        GameState gameState = new GameState(new Balloon(5));
+    void shouldReturnNewGameStateWhenInflating() {
+        GameState gameState = new GameState(List.of(new Balloon(5)));
+        GameStepResult result = gameState.inflate();
+        assertNotSame(gameState, result.gameState());
+    }
 
-        gameState.inflateCurrentBalloon();
-        gameState.inflateCurrentBalloon();
+    @Test
+    void shouldNotMutateOriginalGameStateWhenInflating() {
+        GameState gameState = new GameState(List.of(new Balloon(5)));
+        gameState.inflate();
+        assertEquals(0, gameState.currentBalloon().currentInflations());
+    }
 
-        gameState.bank();
+    @Test
+    void shouldInflateCurrentBalloon() {
+        GameState gameState = new GameState(List.of(new Balloon(5)));
+        GameStepResult result = gameState.inflate();
+        assertEquals(1, result.gameState().currentBalloon().currentInflations());
+    }
 
-        assertEquals(2, gameState.getScore());
+    @Test
+    void shouldReturnInflatedEventWhenInflatingSuccessfully() {
+        GameState gameState = new GameState(List.of(new Balloon(5)));
+        GameStepResult result = gameState.inflate();
+        assertEquals(ActionResult.INFLATED, result.actionResult());
+    }
+
+    @Test
+    void shouldReturnBurstEventWhenBalloonBursts() {
+        GameState gameState = new GameState(List.of(new Balloon(1)));
+        GameStepResult result = gameState.inflate().gameState().inflate();
+        assertEquals(ActionResult.BURST, result.actionResult());
+    }
+
+    @Test
+    void shouldMoveToNextBalloonAfterBurst() {
+        GameState gameState = new GameState(List.of(new Balloon(1), new Balloon(5)));
+        GameStepResult result = gameState.inflate().gameState().inflate();
+        assertEquals(1, result.gameState().currentIndex());
+    }
+
+    @Test
+    void shouldIncreaseScoreWhenBanking() {
+        GameState gameState = new GameState(List.of(new Balloon(5)));
+        GameState inflatedState = gameState.inflate().gameState().inflate().gameState();
+        GameStepResult result = inflatedState.bank();
+        assertEquals(2, result.gameState().score());
+    }
+
+    @Test
+    void shouldReturnBankedEventWhenBanking() {
+        GameState gameState = new GameState(List.of(new Balloon(5)));
+        GameStepResult result = gameState.bank();
+        assertEquals(ActionResult.BANKED, result.actionResult());
     }
 
     @Test
     void shouldMoveToNextBalloonAfterBanking() {
-        GameState gameState = new GameState(
-                new Balloon(5),
-                new Balloon(5)
-        );
-
-        gameState.inflateCurrentBalloon();
-        gameState.bank();
-
-        assertFalse(gameState.hasGameEnded());
-
-        gameState.inflateCurrentBalloon();
-        gameState.bank();
-
-        assertEquals(2, gameState.getScore());
-        assertTrue(gameState.hasGameEnded());
-    }
-
-    @Test
-    void shouldMoveToNextBalloonWhenBalloonBursts() {
-        GameState gameState = new GameState(
-                new Balloon(1),
-                new Balloon(5)
-        );
-
-        gameState.inflateCurrentBalloon();
-        gameState.inflateCurrentBalloon();
-
-        assertFalse(gameState.hasGameEnded());
-
-        gameState.inflateCurrentBalloon();
-        gameState.bank();
-
-        assertEquals(1, gameState.getScore());
-    }
-
-    @Test
-    void shouldNotAddBurstBalloonToScore() {
-        GameState gameState = new GameState(
-                new Balloon(1)
-        );
-
-        gameState.inflateCurrentBalloon();
-        gameState.inflateCurrentBalloon();
-
-        assertEquals(0, gameState.getScore());
+        GameState gameState = new GameState(List.of(new Balloon(5), new Balloon(5)));
+        GameStepResult result = gameState.bank();
+        assertEquals(1, result.gameState().currentIndex());
     }
 
     @Test
     void shouldEndGameAfterLastBalloonBanked() {
-        GameState gameState = new GameState(
-                new Balloon(5)
-        );
-
-        gameState.inflateCurrentBalloon();
-        gameState.bank();
-
-        assertTrue(gameState.hasGameEnded());
+        GameState gameState = new GameState(List.of(new Balloon(5)));
+        GameStepResult result = gameState.bank();
+        assertTrue(result.gameState().hasGameEnded());
     }
 
     @Test
     void shouldEndGameAfterLastBalloonBursts() {
-        GameState gameState = new GameState(
-                new Balloon(1)
-        );
+        GameState gameState = new GameState(List.of(new Balloon(1)));
+        GameStepResult result = gameState.inflate().gameState().inflate();
+        assertTrue(result.gameState().hasGameEnded());
+    }
 
-        gameState.inflateCurrentBalloon();
-        gameState.inflateCurrentBalloon();
+    @Test
+    void shouldReturnGameOverWhenInflatingAfterGameEnded() {
+        GameState gameState = new GameState(List.of(new Balloon(1)));
+        GameState endedState = gameState.bank().gameState();
+        GameStepResult result = endedState.inflate();
+        assertEquals(ActionResult.GAME_OVER, result.actionResult());
+    }
 
-        assertTrue(gameState.hasGameEnded());
+    @Test
+    void shouldReturnGameOverWhenBankingAfterGameEnded() {
+        GameState gameState = new GameState(List.of(new Balloon(1)));
+        GameState endedState = gameState.bank().gameState();
+        GameStepResult result = endedState.bank();
+        assertEquals(ActionResult.GAME_OVER, result.actionResult());
     }
 }

@@ -2,40 +2,51 @@ package org.example;
 
 import java.util.List;
 
-class GameState {
-    private final List<Balloon> balloonsList;
-    private int index = 0;
-    private int score = 0;
+public record GameState(List<Balloon> balloons, int currentIndex, int score) {
 
-    public GameState(Balloon... balloons) {
-        balloonsList = List.of(balloons);
+    public GameState(List<Balloon> balloons) {
+        this(balloons, 0, 0);
     }
 
     public boolean hasGameEnded() {
-        return index >= balloonsList.size();
+        return currentIndex >= balloons.size();
     }
 
-    private boolean shouldMoveToNextBalloon() {
-        return balloonsList.get(index).hasBurst();
+    public Balloon currentBalloon() {
+        return balloons.get(currentIndex);
     }
 
-    private void nextBalloon() {
-        index++;
-    }
-
-    public int getScore() {
-        return score;
-    }
-
-    public void bank() {
-        score += balloonsList.get(index).getCurrentInflations();
-        nextBalloon();
-    }
-
-    public void inflateCurrentBalloon() {
-        balloonsList.get(index).inflate();
-        if (shouldMoveToNextBalloon()) {
-            nextBalloon();
+    public GameStepResult inflate() {
+        if (hasGameEnded()) {
+            return new GameStepResult(this, ActionResult.GAME_OVER);
         }
+
+        Balloon inflatedBalloon = currentBalloon().inflate();
+
+        List<Balloon> updatedBalloons = replaceBalloon(currentIndex, inflatedBalloon);
+
+        if (inflatedBalloon.hasBurst()) {
+            GameState nextState = new GameState(updatedBalloons, currentIndex + 1, score);
+            return new GameStepResult(nextState, ActionResult.BURST);
+        }
+
+        GameState nextState = new GameState(updatedBalloons, currentIndex, score);
+        return new GameStepResult(nextState, ActionResult.INFLATED);
+    }
+
+    public GameStepResult bank() {
+        if (hasGameEnded()) {
+            return new GameStepResult(this, ActionResult.GAME_OVER);
+        }
+
+        int updatedScore = score + currentBalloon().currentInflations();
+
+        GameState nextState = new GameState(balloons, currentIndex + 1, updatedScore);
+
+        return new GameStepResult(nextState, ActionResult.BANKED);
+    }
+
+    private List<Balloon> replaceBalloon(int index, Balloon replacement) {
+        return java.util.stream.IntStream.range(0, balloons.size()).mapToObj(i -> i == index ? replacement : balloons.get(i)).toList();
     }
 }

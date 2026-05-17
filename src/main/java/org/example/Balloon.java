@@ -1,22 +1,16 @@
 package org.example;
 
-public class Balloon {
-    private int maxInflations;
-    private int currentInflations;
+public record Balloon(int maxInflations, int currentInflations) {
 
     public Balloon(int maxInflations) {
-        this.maxInflations = maxInflations;
+        this(maxInflations, 0);
+    }
+
+    public Balloon inflate() {
+        return new Balloon(maxInflations, currentInflations + 1);
     }
 
     public boolean hasBurst() {
         return currentInflations > maxInflations;
-    }
-
-    public void inflate() {
-        currentInflations++;
-    }
-
-    public int getCurrentInflations() {
-        return currentInflations;
     }
 }
