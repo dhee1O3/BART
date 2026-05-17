@@ -1,6 +1,5 @@
 package org.example;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.Scanner;
 
@@ -20,7 +19,25 @@ public class Preparation {
 
         String balloonInput = scanner.nextLine();
 
-        List<Balloon> balloons = Arrays.stream(balloonInput.split(" ")).map(Integer::parseInt).map(Balloon::new).toList();
+        List<Balloon> balloons;
+
+        try {
+            balloons = BalloonInputParser.parse(balloonInput);
+        } catch (NumberFormatException e) {
+            System.out.println("""
+                    
+                    Invalid input.
+                    Please enter integers only.
+                    """);
+
+            return;
+        } catch (IllegalArgumentException e) {
+            System.out.printf("""
+                    
+                    %s
+                    %n""", e.getMessage());
+            return;
+        }
 
         GameState gameState = new GameState(balloons);
 
@@ -95,40 +112,3 @@ public class Preparation {
                 %n""", gameState.score());
     }
 }
-
-
-/*
-
-command line interface to receive instructions in while loop
-first one is space separated integers
-following are inputs until program ends
-
-following that display score
-
-
-model:
-game:
-has list of balloons
-balloon pointer
-hasGameEnded (balloon pointer >= size(balloon list))
-actions:
-bank
-
-balloon has:
-actions:
-inflate
-
-data:
-max inflations
-current inflations
-hasBurst (current >= max)
-
-player:
-has score
-(can be brought into game state)
-
-
-
-can structure it so that the game state has the actions?
-that way the action can influence the game state
- */
