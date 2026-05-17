@@ -1,6 +1,6 @@
 package org.example;
 
-public record Balloon(int maxInflations, int currentInflations) {
+public record Balloon(int maxInflations, int currentInflations, BalloonState state) {
 
     private static final int MIN_INFLATIONS = 1;
     private static final int MAX_INFLATIONS = 10;
@@ -13,17 +13,31 @@ public record Balloon(int maxInflations, int currentInflations) {
         if (currentInflations < 0) {
             throw new IllegalArgumentException("Current inflations cannot be negative");
         }
+
+        if (state == null) {
+            throw new IllegalArgumentException("State cannot be null");
+        }
     }
 
     public Balloon(int maxInflations) {
-        this(maxInflations, 0);
+        this(maxInflations, 0, BalloonState.ACTIVE);
     }
 
     public Balloon inflate() {
-        return new Balloon(maxInflations, currentInflations + 1);
+        if (state == BalloonState.BURST) {
+            return this;
+        }
+
+        int newInflations = currentInflations + 1;
+
+        if (newInflations > maxInflations) {
+            return new Balloon(maxInflations, newInflations, BalloonState.BURST);
+        }
+
+        return new Balloon(maxInflations, newInflations, BalloonState.ACTIVE);
     }
 
-    public boolean hasBurst() {
-        return currentInflations > maxInflations;
+    public boolean isBurst() {
+        return state == BalloonState.BURST;
     }
 }

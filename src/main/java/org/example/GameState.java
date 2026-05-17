@@ -1,19 +1,21 @@
 package org.example;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.List;
 
-public record GameState(List<Balloon> balloons, int currentIndex, int score) {
+public record GameState(Deque<Balloon> balloons, int score) {
 
     public GameState(List<Balloon> balloons) {
-        this(balloons, 0, 0);
+        this(new ArrayDeque<>(balloons), 0);
     }
 
     public boolean hasGameEnded() {
-        return currentIndex >= balloons.size();
+        return balloons.isEmpty();
     }
 
     public Balloon currentBalloon() {
-        return balloons.get(currentIndex);
+        return balloons.peekFirst();
     }
 
     public GameStepResult inflate() {
@@ -21,17 +23,20 @@ public record GameState(List<Balloon> balloons, int currentIndex, int score) {
             return new GameStepResult(this, ActionResult.GAME_OVER);
         }
 
-        Balloon inflatedBalloon = currentBalloon().inflate();
+        Deque<Balloon> copy = new ArrayDeque<>(balloons);
 
-        List<Balloon> updatedBalloons = replaceBalloon(currentIndex, inflatedBalloon);
+        Balloon current = copy.removeFirst();
+        Balloon inflated = current.inflate();
 
-        if (inflatedBalloon.hasBurst()) {
-            GameState nextState = new GameState(updatedBalloons, currentIndex + 1, score);
-            return new GameStepResult(nextState, ActionResult.BURST);
+        if (inflated.state() == BalloonState.BURST) {
+            GameState next = new GameState(copy, score);
+            return new GameStepResult(next, ActionResult.BURST);
         }
 
-        GameState nextState = new GameState(updatedBalloons, currentIndex, score);
-        return new GameStepResult(nextState, ActionResult.INFLATED);
+        copy.addFirst(inflated);
+
+        GameState next = new GameState(copy, score);
+        return new GameStepResult(next, ActionResult.INFLATED);
     }
 
     public GameStepResult bank() {
@@ -39,14 +44,14 @@ public record GameState(List<Balloon> balloons, int currentIndex, int score) {
             return new GameStepResult(this, ActionResult.GAME_OVER);
         }
 
-        int updatedScore = score + currentBalloon().currentInflations();
+        Deque<Balloon> copy = new ArrayDeque<>(balloons);
 
-        GameState nextState = new GameState(balloons, currentIndex + 1, updatedScore);
+        Balloon current = copy.removeFirst();
 
-        return new GameStepResult(nextState, ActionResult.BANKED);
-    }
+        int updatedScore = score + current.currentInflations();
 
-    private List<Balloon> replaceBalloon(int index, Balloon replacement) {
-        return java.util.stream.IntStream.range(0, balloons.size()).mapToObj(i -> i == index ? replacement : balloons.get(i)).toList();
+        GameState next = new GameState(copy, updatedScore);
+
+        return new GameStepResult(next, ActionResult.BANKED);
     }
 }

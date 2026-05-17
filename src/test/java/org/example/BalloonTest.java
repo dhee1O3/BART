@@ -36,18 +36,18 @@ class BalloonTest {
     @Test
     void shouldNotBurstBeforeLimit() {
         Balloon balloon = new Balloon(3).inflate().inflate();
-        assertFalse(balloon.hasBurst());
+        assertFalse(balloon.isBurst());
     }
 
     @Test
     void shouldNotBurstAtExactLimit() {
         Balloon balloon = new Balloon(2).inflate().inflate();
-        assertFalse(balloon.hasBurst());
+        assertFalse(balloon.isBurst());
     }
 
     @Test
     void shouldBurstWhenInflationsExceedLimit() {
         Balloon balloon = new Balloon(2).inflate().inflate().inflate();
-        assertTrue(balloon.hasBurst());
+        assertTrue(balloon.isBurst());
     }
 }
