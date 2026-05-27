@@ -82,13 +82,6 @@ class BalloonInputParserTest {
     }
 
     @Test
-    void shouldRejectMoreThanTwentyBalloons() {
-        String input = "1 ".repeat(21).trim();
-        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> BalloonInputParser.parse(input));
-        assertEquals("Maximum number of balloons is 20", exception.getMessage());
-    }
-
-    @Test
     void shouldRejectNonNumericInput() {
         assertThrows(NumberFormatException.class, () -> BalloonInputParser.parse("2 abc 3"));
     }

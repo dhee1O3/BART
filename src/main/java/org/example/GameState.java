@@ -1,13 +1,12 @@
 package org.example;
 
-import java.util.ArrayDeque;
-import java.util.Deque;
+import java.util.LinkedList;
 import java.util.List;
 
-public record GameState(Deque<Balloon> balloons, int score) {
+public record GameState(LinkedList<Balloon> balloons, int score) {
 
     public GameState(List<Balloon> balloons) {
-        this(new ArrayDeque<>(balloons), 0);
+        this(new LinkedList<>(balloons), 0);
     }
 
     public boolean hasGameEnded() {
@@ -23,20 +22,15 @@ public record GameState(Deque<Balloon> balloons, int score) {
             return new GameStepResult(this, ActionResult.GAME_OVER);
         }
 
-        Deque<Balloon> copy = new ArrayDeque<>(balloons);
-
-        Balloon current = copy.removeFirst();
+        Balloon current = balloons.removeFirst();
         Balloon inflated = current.inflate();
 
-        if (inflated.state() == BalloonState.BURST) {
-            GameState next = new GameState(copy, score);
-            return new GameStepResult(next, ActionResult.BURST);
+        if (inflated.isBurst()) {
+            return new GameStepResult(new GameState(this.balloons, score), ActionResult.BURST);
         }
 
-        copy.addFirst(inflated);
-
-        GameState next = new GameState(copy, score);
-        return new GameStepResult(next, ActionResult.INFLATED);
+        balloons.addFirst(inflated);
+        return new GameStepResult(new GameState(this.balloons, score), ActionResult.INFLATED);
     }
 
     public GameStepResult bank() {
@@ -44,14 +38,8 @@ public record GameState(Deque<Balloon> balloons, int score) {
             return new GameStepResult(this, ActionResult.GAME_OVER);
         }
 
-        Deque<Balloon> copy = new ArrayDeque<>(balloons);
+        Balloon current = this.balloons.removeFirst();
 
-        Balloon current = copy.removeFirst();
-
-        int updatedScore = score + current.currentInflations();
-
-        GameState next = new GameState(copy, updatedScore);
-
-        return new GameStepResult(next, ActionResult.BANKED);
+        return new GameStepResult(new GameState(this.balloons, score + current.currentInflations()), ActionResult.BANKED);
     }
 }

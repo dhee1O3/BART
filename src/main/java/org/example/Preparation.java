@@ -63,7 +63,7 @@ public class Preparation {
             Command command;
 
             try {
-                command = Command.valueOf(input);
+                command = Command.valueOf(input.trim().toUpperCase());
 
             } catch (IllegalArgumentException e) {
 
